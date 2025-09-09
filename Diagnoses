@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagnoses — Medical</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f5f5f8;color:#111;display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:20px;overflow-x:hidden;}
+  .wrap{width:100%;max-width:500px;position:relative;}
+  .card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 8px 24px rgba(0,0,0,0.08);margin-bottom:16px;transition:all 0.5s ease;position:relative;overflow:hidden;}
+  h2{text-align:center;margin-bottom:12px;color:#5b6cff;}
+  .question img{width:100%;border-radius:12px;margin-bottom:12px;object-fit:cover;max-height:200px;}
+  .question p{font-weight:600;margin-bottom:12px;}
+  .opts{display:flex;flex-direction:column;gap:10px;}
+  button.opt{padding:12px;border-radius:10px;border:none;background:#f0f4ff;color:#111;font-weight:600;cursor:pointer;transition:0.3s transform,0.2s background;}
+  button.opt:hover{background:#d6e0ff;transform:scale(1.03);}
+  .primary{background:#5b6cff;color:#fff;padding:12px;border:none;border-radius:12px;font-weight:600;width:100%;cursor:pointer;margin-top:12px;transition:0.3s transform,0.2s background;}
+  .primary:hover{background:#4a56e0;transform:scale(1.02);}
+  #resultCard{text-align:center;display:none;opacity:0;transition:opacity 0.6s ease;}
+  #resultCard img{width:150px;border-radius:12px;margin:16px 0;}
+  footer{text-align:center;font-size:13px;color:#666;margin-top:12px;}
+  .slide-in{animation:slideIn 0.5s ease forwards;}
+  .slide-out{animation:slideOut 0.5s ease forwards;}
+  @keyframes slideIn{from{transform:translateX(100%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+  @keyframes slideOut{from{transform:translateX(0);opacity:1;}to{transform:translateX(-100%);opacity:0;}}
+  canvas{position:absolute;top:0;left:0;pointer-events:none;width:100%;height:100%;z-index:10;}
+  @media(max-width:420px){.wrap{padding:0 12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="confettiCanvas"></canvas>
+  <div class="card slide-in" id="quizCard">
+    <h2>Diagnoses — your medical condition?</h2>
+    <div id="questionArea"></div>
+    <button class="primary" id="nextBtn">Next →</button>
+  </div>
+
+  <div class="card" id="resultCard">
+    <h2>🎉 Result 🎉</h2>
+    <img src="https://th.bing.com/th/id/R.6f962f083947869d20dc287338343c41?rik=25GriuQ6tBZrUQ&pid=ImgRaw&r=0" alt="Cool Brownie">
+    <p style="font-weight:700;color:red;font-size:18px;">You have testicular cancer.</p>
+    <p style="font-weight:700;font-size:16px;">But don’t worry — you’re an Amazing coolie! 🍫✨</p>
+    <button class="primary" id="shareBtn">Share via WhatsApp</button>
+    <button class="primary" id="restartBtn">Restart Quiz</button>
+  </div>
+
+  <footer>medical advice.</footer>
+</div>
+
+<script>
+// Questions
+const questions = [
+  {q:"Do you often find it difficult to understand other people’s emotions or facial expressions?", img:"https://media.npr.org/assets/img/2013/10/01/Facebook_wide-f788fcf9b4c578ff92694b2d62a9b0f3142307fb-s1400-c100.jpg"},
+  {q:"Do you prefer routines and get upset when they are changed unexpectedly?", img:"https://th.bing.com/th/id/R.aaead430436a90e4c76d9641d2f7249f?rik=yr7kYQGXgvJOww&pid=ImgRaw&r=0"},
+  {q:"do you experience discomfort in your pelvic region when you sneeze?", img:"https://tse2.mm.bing.net/th/id/OIP.uNasRDLHuUNXH1wnHxfL1gAAAA?r=0&cb=ucfimgc2&rs=1&pid=ImgDetMain&o=7&rm=3"},
+  {q:"Do loud noises or bright lights often feel overwhelming to you?", img:"https://www.pw.live/exams/wp-content/uploads/2023/08/Noise-Pollution_2.png"},
+  {q:"Have you ever sung in the shower?", img:"https://tse4.mm.bing.net/th/id/OIP.rrcvbmbMztVmW6mdLBgX5wHaE8?r=0&cb=ucfimgc2&rs=1&pid=ImgDetMain&o=7&rm=3"},
+  {q:"Do you often repeat certain movements, gestures or sounds?", img:"https://static.vecteezy.com/system/resources/previews/000/512/670/original/repeat-glyph-black-icon-vector.jpg"},
+  {q:"Do you get social anxiety?", img:"https://tse4.mm.bing.net/th/id/OIP.mU2jgPp8xwa2LvtkQ6HMswHaEK?r=0&cb=ucfimgc2&rs=1&pid=ImgDetMain&o=7&rm=3"},
+  {q:"Do you overthing simple tasks?", img:"https://www.my-personaltrainer.it/2023/02/28/overthinking-orig.jpeg"},
+  {q:"you struggle to talk to strangers?", img:"https://tse4.mm.bing.net/th/id/OIP.2IBsCLnXqoN09HFi0NH3rAHaE8?r=0&cb=ucfimgc2&rs=1&pid=ImgDetMain&o=7&rm=3"},
+  {q:"you avoid uncomfortable situations instead of faceing them?", img:"https://tse2.mm.bing.net/th/id/OIP.yYnLnVEh1tA75Ukq9iSMaQHaFH?r=0&cb=ucfimgc2&rs=1&pid=ImgDetMain&o=7&rm=3"}
+];
+
+let idx=0;
+const quizCard = document.getElementById('quizCard');
+const questionArea = document.getElementById('questionArea');
+const nextBtn = document.getElementById('nextBtn');
+const resultCard = document.getElementById('resultCard');
+const restartBtn = document.getElementById('restartBtn');
+const shareBtn = document.getElementById('shareBtn');
+
+// Render question
+function renderQuestion(i){
+  questionArea.innerHTML = `<div class="question">
+    <img src="${questions[i].img}" alt="Question Image">
+    <p>Question ${i+1} of ${questions.length}: ${questions[i].q}</p>
+    <div class="opts">
+      <button class="opt">Yes</button>
+      <button class="opt">No</button>
+      <button class="opt">Not sure</button>
+    </div>
+  </div>`;
+  quizCard.classList.remove('slide-in');
+  void quizCard.offsetWidth;
+  quizCard.classList.add('slide-in');
+}
+renderQuestion(idx);
+
+// Move to next question
+quizCard.addEventListener('click', function(e){
+  if(e.target.classList.contains('opt')){
+    idx++;
+    if(idx<questions.length){
+      renderQuestion(idx);
+    } else finishQuiz();
+  }
+});
+
+nextBtn.addEventListener('click', ()=>{
+  idx++;
+  if(idx<questions.length){
+    renderQuestion(idx);
+  } else finishQuiz();
+});
+
+function finishQuiz(){
+  // Slide out quiz
+  quizCard.classList.add('slide-out');
+  setTimeout(()=>{
+    quizCard.style.display='none';
+    resultCard.style.opacity=0;
+    resultCard.style.display='block';
+    fadeIn(resultCard);
+    launchConfetti();
+  },500);
+}
+
+// Fade-in function
+function fadeIn(el){
+  let op=0;
+  const timer=setInterval(()=>{
+    if(op>=1){clearInterval(timer);}
+    el.style.opacity=op;
+    op+=0.05;
+  },20);
+}
+
+// Restart
+restartBtn.addEventListener('click', ()=>{
+  idx=0;
+  resultCard.style.display='none';
+  quizCard.style.display='block';
+  renderQuestion(idx);
+  stopConfetti();
+});
+
+// WhatsApp share
+shareBtn.addEventListener('click', ()=>{
+  const url = location.href;
+  const msg = encodeURIComponent("Check out this hilarious satire quiz: " + url);
+  window.open(`https://api.whatsapp.com/send?text=${msg}`,'_blank');
+});
+
+// --- Simple confetti ---
+const canvas = document.getElementById('confettiCanvas');
+const ctx = canvas.getContext('2d');
+let confettiParticles=[];
+let confettiAnimation;
+
+function resizeCanvas(){canvas.width=canvas.offsetWidth;canvas.height=canvas.offsetHeight;}
+window.addEventListener('resize',resizeCanvas);
+resizeCanvas();
+
+function launchConfetti(){
+  confettiParticles=[];
+  for(let i=0;i<100;i++){
+    confettiParticles.push({
+      x:Math.random()*canvas.width,
+      y:Math.random()*canvas.height-50,
+      r:Math.random()*6+4,
+      d:Math.random()*50+10,
+      color:`hsl(${Math.random()*360}, 70%, 60%)`,
+      tilt:Math.random()*10-10
+    });
+  }
+  animateConfetti();
+}
+
+function animateConfetti(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  for(let p of confettiParticles){
+    ctx.fillStyle=p.color;
+    ctx.beginPath();
+    ctx.moveTo(p.x+p.tilt,p.y);
+    ctx.lineTo(p.x+p.tilt+2,p.y+p.r);
+    ctx.lineTo(p.x+p.tilt-2,p.y+p.r);
+    ctx.closePath();
+    ctx.fill();
+    p.y+=Math.cos(0.01*p.d)+1+p.r/2;
+    p.x+=Math.sin(0.01*p.d);
+    if(p.y>canvas.height){p.y=-10;p.x=Math.random()*canvas.width;}
+  }
+  confettiAnimation=requestAnimationFrame(animateConfetti);
+}
+
+function stopConfetti(){cancelAnimationFrame(confettiAnimation);ctx.clearRect(0,0,canvas.width,canvas.height);}
+</script>
+</body>
+</html>
